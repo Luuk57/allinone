@@ -1,0 +1,27 @@
+name: APK bouwen
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Project uitpakken
+        run: for z in *.zip; do if [ -f "$z" ]; then unzip -q -o "$z"; fi; done
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14.3'
+      - run: gradle --no-daemon assembleRelease
+      - name: APK klaarzetten bij Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/build/outputs/apk/release/app-release.apk AllInOne.apk
+          gh release create "v${{ github.run_number }}" AllInOne.apk --title "AllInOne ${{ github.run_number }}" --notes "Tik op AllInOne.apk om te installeren."
